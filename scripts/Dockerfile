@@ -20,7 +20,7 @@ RUN apt-get update \
         systemd-container texinfo zlib1g-dev wget arch-test \
         genimage joe lz4 lzip mc unzip zip zstd \
         fakeroot git kernel-wedge quilt ccache cmake flex bison \
-        libssl-dev dh-exec jq rsync u-boot-tools libelf-dev patchelf bc
+        libdw-dev libssl-dev dh-exec jq rsync u-boot-tools libelf-dev patchelf bc
 
 
 
