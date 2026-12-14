@@ -8,11 +8,13 @@ dbus-python
 evdev
 future
 hidapi
+invoke
 iso8601
 luma.core
 luma.oled
 mako
 netifaces
+paramiko
 passlib
 pillow
 psutil
@@ -22,6 +24,7 @@ pyotp
 pyrad
 pyserial
 pyserial_asyncio
+pysmbc
 python-ldap
 python_pam
 pyudev
