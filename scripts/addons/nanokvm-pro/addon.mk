@@ -261,6 +261,8 @@ $(BUILDDIR)/nanokvm-pro-pikvm-stamp: $(BUILDDIR)/nanokvm-pro-prepare-stamp $(BUI
 		rsync -avpPxH usr/bin/ustreamer* usr/local/bin/ && \
 		echo $(NANOKVM_PRO_VERSION) > etc/kvmd/version ; \
 	fi
+	@sed -i 's|set -euo pipefail|PATH=/usr/local/sbin:/usr/local/bin:$$PATH\nset -euo pipefail|g' $(NANOKVM_PRO_PIKVM_PACKAGE_DIR)/DEBIAN/preinst
+	@sed -i 's|set -euo pipefail|PATH=/usr/local/sbin:/usr/local/bin:$$PATH\nset -euo pipefail|g' $(NANOKVM_PRO_PIKVM_PACKAGE_DIR)/DEBIAN/postinst
 	@sed -i 's/^Version: .*/Version: $(NANOKVM_PRO_VERSION)$(USRELEASE)/' $(NANOKVM_PRO_PIKVM_PACKAGE_DIR)/DEBIAN/control
 	@cd $(BUILDDIR)/nanokvm-pro ; rm -f nanokvm_pro_$(NANOKVM_PRO_VERSION)/pikvm_$(NANOKVM_PRO_VERSION)_$(DEB_ARCH).deb
 	@cd $(BUILDDIR)/package/ && dpkg-deb --build pikvm-$(NANOKVM_PRO_VERSION) pikvm_$(NANOKVM_PRO_VERSION)_$(DEB_ARCH).deb
