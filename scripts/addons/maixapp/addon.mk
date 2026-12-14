@@ -1,7 +1,11 @@
 ifneq ("$(findstring maixapp,$(IMAGE_ADDITIONS))$(findstring maixapp-$(BOARD),$(PACKAGES))","")
 BSPRECOMMENDS += maixapp-$(BOARD)
 BSPFILTER += "maixapp"
+ifneq ($(findstring "$(DEB_DISTRO)","jammy"),)
+MAIXAPP_PACKAGES = libasound2 libatopology2 libpng16-16
+else
 MAIXAPP_PACKAGES = libasound2t64 libatopology2t64 libpng16-16t64
+endif
 MAIXAPP_PACKAGE_DEPENDS = $(subst $(SPACE),$(COMMA)$(SPACE),$(sort $(MAIXAPP_PACKAGES))), ffmpeg-maixapp-$(BOARD), libjpeg-maixapp-$(BOARD), opencv-maixapp-$(BOARD)
 DEV_PACKAGES += " libasound2-dev libatopology-dev libpng-dev"
 PACKAGES += " $(MAIXAPP_PACKAGES)"
