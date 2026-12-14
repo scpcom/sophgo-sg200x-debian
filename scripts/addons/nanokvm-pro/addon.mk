@@ -150,13 +150,20 @@ $(BUILDDIR)/nanokvm-pro-package-prepare-stamp: $(BUILDDIR)/nanokvm-pro-prepare-s
 	@[ "$(DEB_ARCH)" = "arm64" ] || sed -i s/ARM64/$(ARCH_NAME)/g $(NANOKVM_PRO_BUILD_DIR)/support/scripts/toolchain_setup.sh
 	@touch $@
 
-$(BUILDDIR)/nanokvm-pro-package-stamp: $(BUILDDIR)/nanokvm-pro-package-prepare-stamp
+$(BUILDDIR)/nanokvm-pro-package-stamp: $(BUILDDIR)/nanokvm-pro-package-prepare-stamp $(BUILDDIR)/pikvm-stamp
 	@$(eval NKRELEASE=$(shell cd $(NANOKVM_PRO_BUILD_DIR) && git log -1 --format="%at" | xargs -I{} date -d @{} +-%Y%m%d-${KERNELREV}))
 	@cd $(NANOKVM_PRO_BUILD_DIR)/support/scripts ; ./toolchain_setup.sh
 	@cd $(NANOKVM_PRO_BUILD_DIR)/server/ ; $(NANOKVM_PRO_GO_ENV) ./build.sh
 	@cd $(NANOKVM_PRO_BUILD_DIR)/web/ ; $(HOST_PNPM) install -r --offline
 	@cd $(NANOKVM_PRO_BUILD_DIR)/web/ ; $(HOST_PNPM) build
 	@cp -p $(NANOKVM_PRO_BUILD_DIR)/server/NanoKVM-Server $(NANOKVM_PRO_PACKAGE_DIR)/kvmapp/server/
+	@if [ "$(DEB_DISTRO)" != "jammy" -a -e $(PIKVM_BUILD_DIR)/out ]; then \
+		for f in $(NANOKVM_PRO_PACKAGE_DIR)/kvmapp/server/dl_lib/libkvm.so.0.*.* ; do \
+			[ ! -e "$${f}-sipeed" ] || continue ; \
+			mv "$${f}" "$${f}-sipeed" ; \
+		done && \
+		rsync -avpPxH $(PIKVM_BUILD_DIR)/out/usr/lib/ustreamer/kvm_vision/libkvm.so* $(NANOKVM_PRO_PACKAGE_DIR)/kvmapp/server/dl_lib/ ; \
+	fi
 	@rm -rf $(NANOKVM_PRO_PACKAGE_DIR)/kvmapp/server/web/
 	@mkdir $(NANOKVM_PRO_PACKAGE_DIR)/kvmapp/server/web/
 	@cp -r $(NANOKVM_PRO_BUILD_DIR)/web/dist/* $(NANOKVM_PRO_PACKAGE_DIR)/kvmapp/server/web/
@@ -168,12 +175,18 @@ $(BUILDDIR)/nanokvm-pro-package-stamp: $(BUILDDIR)/nanokvm-pro-package-prepare-s
 	@cp /output/nanokvmpro_$(NANOKVM_PRO_VERSION)_$(DEB_ARCH).deb /rootfs/tmp/install/
 	@touch $@
 
-$(BUILDDIR)/nanokvm-pro-kvmcomm-stamp: $(BUILDDIR)/nanokvm-pro-prepare-stamp
+$(BUILDDIR)/nanokvm-pro-kvmcomm-stamp: $(BUILDDIR)/nanokvm-pro-prepare-stamp $(BUILDDIR)/pikvm-stamp
 	@$(eval BSPRELEASE=$(shell cd $(BUILDDIR)/bsp && git log -1 --format="%at" | xargs -I{} date -d @{} +-%Y%m%d-${KERNELREV}))
 	@cd $(BUILDDIR)/nanokvm-pro ; dpkg-deb -R nanokvm_pro_$(NANOKVM_PRO_VERSION)/kvmcomm_$(NANOKVM_PRO_VERSION)_$(DEB_ARCH).deb $(NANOKVM_PRO_KVMCOMM_PACKAGE_DIR)
 	@for f in $(NANOKVM_PRO_KVMCOMM_MODULES) ; do \
 		cp -p $(BSP_INSTALL_DIR)/ko/$$f $(NANOKVM_PRO_KVMCOMM_PACKAGE_DIR)/kvmcomm/ko/ ; \
 	done
+	@if [ "$(DEB_DISTRO)" != "jammy" -a -e $(PIKVM_BUILD_DIR)/out ]; then \
+		if [ ! -e $(NANOKVM_PRO_KVMCOMM_PACKAGE_DIR)/kvmcomm/vin/kvm_vin-sipeed ]; then \
+			mv $(NANOKVM_PRO_KVMCOMM_PACKAGE_DIR)/kvmcomm/vin/kvm_vin $(NANOKVM_PRO_KVMCOMM_PACKAGE_DIR)/kvmcomm/vin/kvm_vin-sipeed ; \
+		fi && \
+		rsync -avpPxH $(PIKVM_BUILD_DIR)/out/usr/lib/ustreamer/kvm_vision/kvm_vin $(NANOKVM_PRO_KVMCOMM_PACKAGE_DIR)/kvmcomm/vin/ ; \
+	fi
 	@sed -i 's|https://cdn.sipeed.com/nanokvm|$(NANOKVM_PRO_ARCH_URL)|g' $(NANOKVM_PRO_KVMCOMM_PACKAGE_DIR)/kvmcomm/scripts/firmware_update.sh
 	@sed -i 's|https://cdn.sipeed.com/nanokvm|$(NANOKVM_PRO_ARCH_URL)|g' $(NANOKVM_PRO_KVMCOMM_PACKAGE_DIR)/kvmcomm/scripts/reset_to_default.sh
 	@sed -i 's/^Version: .*/Version: $(NANOKVM_PRO_VERSION)$(BSPRELEASE)/' $(NANOKVM_PRO_KVMCOMM_PACKAGE_DIR)/DEBIAN/control
@@ -249,7 +262,6 @@ $(BUILDDIR)/nanokvm-pro-pikvm-stamp: $(BUILDDIR)/nanokvm-pro-prepare-stamp $(BUI
 		echo $(NANOKVM_PRO_VERSION) > etc/kvmd/version ; \
 	fi
 	@sed -i 's/^Version: .*/Version: $(NANOKVM_PRO_VERSION)$(USRELEASE)/' $(NANOKVM_PRO_PIKVM_PACKAGE_DIR)/DEBIAN/control
-	@[ "$(GIT_REF)" = "develop" ] || rm -rf $(PIKVM_BUILD_DIR)
 	@cd $(BUILDDIR)/nanokvm-pro ; rm -f nanokvm_pro_$(NANOKVM_PRO_VERSION)/pikvm_$(NANOKVM_PRO_VERSION)_$(DEB_ARCH).deb
 	@cd $(BUILDDIR)/package/ && dpkg-deb --build pikvm-$(NANOKVM_PRO_VERSION) pikvm_$(NANOKVM_PRO_VERSION)_$(DEB_ARCH).deb
 	@cp $(BUILDDIR)/package/pikvm_$(NANOKVM_PRO_VERSION)_$(DEB_ARCH).deb /output/
@@ -258,6 +270,7 @@ $(BUILDDIR)/nanokvm-pro-pikvm-stamp: $(BUILDDIR)/nanokvm-pro-prepare-stamp $(BUI
 	@touch $@
 
 $(BUILDDIR)/nanokvm-pro-stamp: $(BUILDDIR)/nanokvm-pro-package-stamp $(BUILDDIR)/nanokvm-pro-firmware-stamp $(BUILDDIR)/nanokvm-pro-pikvm-stamp
+	@[ "$(GIT_REF)" = "develop" ] || rm -rf $(PIKVM_BUILD_DIR)
 	@mkdir -pv /rootfs/boot/
 	@echo kvm > /rootfs/boot/hostname.prefix
 	@touch $@
