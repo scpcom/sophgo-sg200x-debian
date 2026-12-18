@@ -6,6 +6,7 @@ pkgdir=$srcdir/out
 
 [ -e "kvmd-$pkgver" ] || ln -s . "kvmd-$pkgver"
 
+build
 package_kvmd
 package_kvmd-platform-v2-hdmiusb-rpi4
 
