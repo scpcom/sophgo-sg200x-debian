@@ -71,7 +71,12 @@ rsync -avpPxH out/usr/lib/ out/usr/local/lib/
 
 . ../pikvm-packages/packages/ustreamer/PKGBUILD
 
-USTREAMER_VERSION=$(cat .bumpversion.cfg | grep '^current_version = ' | cut -d '=' -f 2- | tr -d ' ')
+USTREAMER_VERSION=-
+if [ -e  .bumpversion.cfg ] ; then
+  USTREAMER_VERSION=$(cat .bumpversion.cfg | grep '^current_version = ' | cut -d '=' -f 2- | tr -d ' ')
+else
+  USTREAMER_VERSION=$(git describe --tags --abbrev=0 | sed s/'^v'//g)
+fi
 pkgver=${USTREAMER_VERSION}
 
 mkdir out/DEBIAN
@@ -213,6 +218,8 @@ EOF
 
   cd kvmd
 
+git tag -l nanokvm* | while read t ; do git tag -d $t ; done
+
 bash -e ../kvmd-build.sh
 
 for d in out/usr/local/lib/python3.1? ; do
@@ -226,7 +233,12 @@ rsync -avpPxH out/usr/local/lib/ out/usr/lib/
 . ../pikvm-packages/packages/kvmd/PKGBUILD
 
 pkgname=kvmd
-KVMD_VERSION=$(cat .bumpversion.cfg | grep '^current_version = ' | cut -d '=' -f 2- | tr -d ' ')
+KVMD_VERSION=.
+if [ -e  .bumpversion.cfg ]; then
+  KVMD_VERSION=$(cat .bumpversion.cfg | grep '^current_version = ' | cut -d '=' -f 2- | tr -d ' ')
+else
+  KVMD_VERSION=$(git describe --tags --abbrev=0 | sed s/'^v'//g)
+fi
 pkgver=${KVMD_VERSION}
 
 mkdir out/DEBIAN
