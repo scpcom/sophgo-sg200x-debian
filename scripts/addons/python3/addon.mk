@@ -8,7 +8,7 @@ ifneq ("$(findstring maixcam2-python3,$(IMAGE_ADDITIONS))","")
 DEV_PACKAGES += " python3-setuptools"
 else
 DEV_PACKAGES += " python3-pip"
-PACKAGES += " python3-setuptools"
+PACKAGES += " python3-installer python3-setuptools"
 endif
 endif
 
@@ -26,7 +26,7 @@ $(BUILDDIR)/python3-pip-install-stamp: $(BUILDDIR)/python3-install-stamp
 
 $(BUILDDIR)/python3-dev-install-stamp: $(BUILDDIR)/python3-install-stamp
 	@echo "$(COLOUR_GREEN)Installing python3 dev for $(BOARD)$(END_COLOUR)"
-	@chroot /rootfs pip install build setuptools
+	@chroot /rootfs pip install build installer setuptools
 	@touch $@
 
 $(BUILDDIR)/python3-dev-uninstall-stamp: $(BUILDDIR)/image-customize-stamp
@@ -52,7 +52,7 @@ $(BUILDDIR)/python3-dev-install-stamp: $(BUILDDIR)/python3-install-stamp
 	@echo "$(COLOUR_GREEN)Installing python3 dev for $(BOARD)$(END_COLOUR)"
 	@chroot /rootfs apt-get update || true
 	@chroot /rootfs mount proc -t proc /proc
-	@chroot /rootfs apt-get install -y python3-all-dev libpython3-all-dev python3-build python3-pip python3-setuptools python3-venv python3-wheel pybuild-plugin-pyproject
+	@chroot /rootfs apt-get install -y python3-all-dev libpython3-all-dev python3-build python3-installer python3-pip python3-setuptools python3-venv python3-wheel pybuild-plugin-pyproject
 	@umount /rootfs/proc || true
 	@touch $@
 
@@ -60,7 +60,7 @@ $(BUILDDIR)/python3-dev-uninstall-stamp: $(BUILDDIR)/image-customize-stamp
 	@echo "$(COLOUR_GREEN)Uninstalling python3 dev for $(BOARD)$(END_COLOUR)"
 	@chroot /rootfs mount proc -t proc /proc
 	@#chroot /rootfs apt-get remove --purge -y python3-all-dev libpython3-all-dev pybuild-plugin-pyproject
-	@#chroot /rootfs apt-get remove --purge -y python3-build python3-pip python3-setuptools python3-venv python3-wheel
+	@#chroot /rootfs apt-get remove --purge -y python3-build python3-installer python3-pip python3-setuptools python3-venv python3-wheel
 	@chroot /rootfs apt-get autoremove --purge -y
 	@umount /rootfs/proc || true
 	@touch $@
