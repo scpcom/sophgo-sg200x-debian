@@ -25,6 +25,7 @@ $(BUILDDIR)/ttyd-prepare-stamp:
 		echo OK
 	@touch $@
 
+ifneq ("$(findstring ttyd,$(IMAGE_ADDITIONS))","")
 $(BUILDDIR)/ttyd-stamp: $(BUILDDIR)/ttyd-prepare-stamp
 	@#chroot /rootfs apt-get update || true
 	@chroot /rootfs apt-get install -y cmake debhelper libjson-c-dev libwebsockets-dev zlib1g-dev
@@ -35,3 +36,8 @@ $(BUILDDIR)/ttyd-stamp: $(BUILDDIR)/ttyd-prepare-stamp
 	@cp -p /rootfs/root/source-ttyd/ttyd_$(TTYD_VERSION)-$(TTYD_BUILD)_$(DEB_ARCH).deb /rootfs/tmp/install/
 	@[ "$(GIT_REF)" = "develop" ] || rm -rf /rootfs/root/source-ttyd/
 	@touch $@
+
+else
+$(BUILDDIR)/ttyd-stamp:
+	@touch $@
+endif
