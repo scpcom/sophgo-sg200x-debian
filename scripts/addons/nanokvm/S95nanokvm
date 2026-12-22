@@ -41,35 +41,46 @@ stop_services() {
     # The server owns VI/VPSS. Let it release MMF before stopping kvm_system.
     stop_process NanoKVM-Server
     stop_process kvm_system
-    rm -rf /tmp/kvm_system /tmp/server
+    rm -rf /tmp/kvm_system /tmp/server /run/kvm_system
+    rm -f /tmp/.nanokvm_migrating /run/nanokvm-migrating
 }
 
 start_services() {
-    cp -r /kvmapp/kvm_system /tmp/
-    if [ -f /kvmapp/kvm_new_app ]; then
-        touch /tmp/.nanokvm_migrating
-        /tmp/kvm_system/kvm_system &
-
-        # The legacy migration invokes this init script recursively and starts
-        # the server itself. Wait for that single migration path to finish.
-        migration_wait=0
-        while [ "$migration_wait" -lt 30 ]; do
-            if [ ! -f /kvmapp/kvm_new_app ] && pidof NanoKVM-Server >/dev/null 2>&1; then
-                rm -f /tmp/.nanokvm_migrating
-                return
+    # A re-entered start must not replace /run/kvm_system while it is in use.
+    keep_unit=0
+    if [ ! -f /run/nanokvm-migrating ]; then
+        if [ -f /kvmapp/kvm_new_app ]; then
+            touch /run/nanokvm-migrating
+            if ! pidof kvm_system >/dev/null 2>&1; then
+                rm -rf /run/kvm_system
+                cp -r /kvmapp/kvm_system /run/ || {
+                    rm -f /run/nanokvm-migrating
+                    return 1
+                }
+                /run/kvm_system/kvm_system &
             fi
-            sleep 1
-            migration_wait=$((migration_wait + 1))
-        done
-        rm -f /tmp/.nanokvm_migrating
-    else
-        /tmp/kvm_system/kvm_system &
+
+            migration_wait=0
+            while [ "$migration_wait" -lt 30 ]; do
+                if [ ! -f /kvmapp/kvm_new_app ] && pidof NanoKVM-Server >/dev/null 2>&1; then
+                    break
+                fi
+                sleep 1
+                migration_wait=$((migration_wait + 1))
+            done
+            rm -f /run/nanokvm-migrating
+            keep_unit=1
+        elif ! pidof kvm_system >/dev/null 2>&1; then
+            /kvmapp/kvm_system/kvm_system &
+        fi
     fi
 
     if ! pidof NanoKVM-Server >/dev/null 2>&1; then
-        rm -rf /tmp/server
-        cp -r /kvmapp/server /tmp/
-        /tmp/server/NanoKVM-Server &
+        /kvmapp/server/NanoKVM-Server
+    elif [ "$keep_unit" = 1 ]; then
+        while pidof NanoKVM-Server >/dev/null 2>&1; do
+            sleep 1
+        done
     fi
 }
 
@@ -117,8 +128,7 @@ case "$1" in
         fi
     fi
 
-    # Start services
-    start_services
+    start_services || exit 1
 
     /etc/init.d/S49ntp restart
    ;;
@@ -129,11 +139,11 @@ case "$1" in
    ;;
 
   restart)
-    if [ -f /tmp/.nanokvm_migrating ]; then
+    if [ -f /run/nanokvm-migrating ] || [ -f /tmp/.nanokvm_migrating ]; then
         exit 0
     fi
     stop_services
-    start_services
+    start_services || exit 1
 
     sync
     echo "OK"
