@@ -9,7 +9,7 @@ RUN apt-get update \
         binfmt-support gdisk kpartx sbuild \
         parted ca-certificates dh-make \
         autoconf automake autotools-dev bc \
-        build-essential cpio curl sudo \
+        build-essential cpio curl doxygen sudo \
         dosfstools e2fsprogs fdisk flex gawk  \
         git gperf kmod libexpat-dev \
         libgmp-dev liblzma-dev libmpc-dev libmpfr-dev libncurses-dev libssl-dev \
