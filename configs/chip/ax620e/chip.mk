@@ -678,6 +678,15 @@ $(BUILDDIR)/image-configure-stamp: $(BUILDDIR)/image-prepare-stamp $(BUILDDIR)/l
 		[ $(DEB_ARCH) = $(KERNEL_DEB_ARCH) ] || chroot /rootfs/ /usr/bin/dpkg --add-architecture $(KERNEL_DEB_ARCH) && \
 		chroot /rootfs/ /bin/sh /tmp/install/config_rootfs.sh ; \
 	fi
+	@# https://bugs.launchpad.net/ubuntu/+source/rust-coreutils/+bug/2193690
+	if chroot /rootfs/ dpkg -s coreutils-from-uutils 2>/dev/null | grep -q -E '^Version:' ; then \
+		chroot /rootfs/ apt-get install -y dpkg-dev g++ gcc libc6-dev make && \
+		if chroot /rootfs/ dpkg -s libcrypt-dev 2>/dev/null | grep -q -E '^Version:' ; then \
+			apt-get install -y libcrypt-dev ; \
+		fi && \
+		chroot /rootfs apt-get install coreutils-from-gnu coreutils-from-uutils- --allow-remove-essential -y && \
+		sed -i s/' build-essential'/' dpkg-dev g++ gcc libc6-dev make'/g /builder/addons/pikvm/pikvm-build.sh ; \
+	fi
 	@rm -f /rootfs/tmp/install/resolv.conf
 	@umount /rootfs/proc || true
 	@umount /rootfs/sys || true
