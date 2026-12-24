@@ -23,7 +23,7 @@ PACKAGES += " python3-libgpiod"
 else
 IMAGE_ADDITIONS += "maixcam2-python3"
 endif
-ifneq ($(findstring "$(DEB_DISTRO)","jammy" "noble"),)
+ifneq ($(findstring "$(HOST_DEB_DISTRO)","jammy" "noble"),)
 IMAGE_ADDITIONS += "nodesource-npm"
 endif
 ifneq ("$(findstring ubuntu,$(DEB_URL))","")
