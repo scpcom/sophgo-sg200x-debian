@@ -11,3 +11,4 @@ DEB_COMPONENTS ?= main universe
 DEB_COMPONENTS_FULL ?= main restricted universe multiverse
 DEB_PUBKEY ?= 871920D1991BC93C
 endif
+HOST_DEB_DISTRO ?= $(shell cat /etc/os-release | grep -E '^VERSION_CODENAME=' | cut -d '=' -f 2-)
