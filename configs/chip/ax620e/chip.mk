@@ -802,6 +802,7 @@ $(BUILDDIR)/image-dev-uninstall-stamp: $(BUILDDIR)/image-dev-list-stamp
 	@chroot /rootfs apt-get install -y $(IMAGE_LIBS_DEPENDS)
 	@chroot /rootfs apt-get remove --purge -y $(IMAGE_DEV_DEPENDS)
 	@chroot /rootfs apt-get autoremove --purge -y
+	@chroot /rootfs apt-get install -y $(IMAGE_LIBS_DEPENDS)
 	@umount /rootfs/proc || true
 	@chroot /rootfs apt-get clean
 	@touch $@
