@@ -529,6 +529,7 @@ $(BUILDDIR)/bsp-package-stamp: $(BUILDDIR)/bsp-compile-stamp
 	@mkdir -pv $(BSP_PACKAGE_DIR)/etc/
 	@cp -p -r $(BUILDDIR)/bsp/axerabin/$(CHIP)/rootfs/etc/* $(BSP_PACKAGE_DIR)/etc/
 	@mv $(BSP_PACKAGE_DIR)/etc/rc.local $(BSP_PACKAGE_DIR)/etc/rc.local.$(CHIP_VENDOR)
+	@chmod ugo-x $(BSP_PACKAGE_DIR)/etc/systemd/system/*.service
 	@mkdir -pv $(BSP_PACKAGE_DIR)/opt/scripts/
 	@cp -p -r $(BUILDDIR)/bsp/axerabin/$(CHIP)/rootfs/opt/scripts/* $(BSP_PACKAGE_DIR)/opt/scripts/
 	@mkdir -pv $(BSP_PACKAGE_DIR)/soc/scripts/
