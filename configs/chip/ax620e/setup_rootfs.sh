@@ -203,6 +203,18 @@ EOJ
 
 
 #
+# Disable credentials (not supported by kernel)
+#
+for i in /usr/lib/systemd/system/*.service
+do
+	[[ -f $i ]] || continue
+	grep -Eq '^(Import|Load)Credential=' "$i" || continue
+	etcdir=$(echo ${i} | sed 's|/usr/lib/|/etc/|g').d
+	mkdir -p "${etcdir}"
+	echo -e '[Service]\nImportCredential=\nLoadCredential=' > "${etcdir}/no-credentials.conf"
+done
+
+#
 # Clean apt cache on the system
 #
 apt-get clean
