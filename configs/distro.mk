@@ -1,6 +1,6 @@
 DEB_DISTRO ?= noble
 DEB_KEYSERVER ?= keyserver.ubuntu.com
-ifneq ($(findstring "$(DEB_DISTRO)","bullseye" "bookworm" "trixie"),)
+ifneq ($(findstring "$(DEB_DISTRO)","bullseye" "bookworm" "trixie", "forky"),)
 DEB_URL ?= http://deb.debian.org/debian
 DEB_UPDATES_URL ?= $(DEB_URL)
 DEB_COMPONENTS ?= main
