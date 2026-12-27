@@ -1,0 +1,8 @@
+--- a/CMakeLists.txt	2021-10-09 10:21:56.000000000 +0000
++++ b/CMakeLists.txt	2026-12-27 12:19:52.089948337 +0000
+@@ -1,4 +1,4 @@
+-cmake_minimum_required(VERSION 2.8)
++cmake_minimum_required(VERSION 3.6)
+ 
+ project(ttyd C)
+ set(PROJECT_VERSION "1.6.3")

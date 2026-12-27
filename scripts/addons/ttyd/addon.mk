@@ -17,11 +17,16 @@ $(BUILDDIR)/ttyd-prepare-stamp:
 	@cd $(TTYD_DL_DIR) && wget -N $(TTYD_BASE_URL)/ttyd_$(TTYD_VERSION).orig.tar.xz || wget -N $(USER_SITE_URL)/deb/pool/$(CHIP_FAMILY)/ttyd_$(TTYD_VERSION).orig.tar.xz
 	@mkdir /rootfs/root/source-ttyd && \
 		cp -p $(TTYD_DL_DIR)/ttyd_* /rootfs/root/source-ttyd/ && \
+		cp -p addons/ttyd/*.patch /rootfs/root/source-ttyd/ && \
 		echo OK
 	@cd /rootfs/root/source-ttyd/ && \
 		tar xJf ttyd_$(TTYD_VERSION).orig.tar.xz && \
 		cd ttyd-$(TTYD_VERSION)/ && \
 		tar xJf ../ttyd_$(TTYD_VERSION)-$(TTYD_BUILD).debian.tar.xz && \
+		mkdir -p debian/patches && \
+		cp -p ../ttyd-cmake_minimum_required.patch debian/patches/ && \
+		echo "ttyd-cmake_minimum_required.patch" >> debian/patches/series && \
+		sed -i s/'cmake_minimum_required(VERSION 2\.8'/'cmake_minimum_required(VERSION 3.6'/g CMakeLists.txt && \
 		echo OK
 	@touch $@
 
