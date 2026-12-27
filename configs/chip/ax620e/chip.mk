@@ -118,6 +118,8 @@ $(BUILDDIR)/toolchain-prepare-patch-stamp:
 	@apt-get update
 	@[ "$(TOOLCHAIN_URL)" = "X" ] || sed -i 's|^tcurl=.*|tcurl=$(TOOLCHAIN_URL)|g' /builder/replace-all-arm-toolchains.sh
 	@if [ "$(UBOOT_ARCH)" = "arm" ]; then \
+		[ "$(DEB_ARCH)" != "arm64" -a "$(DEB_ARCH)" != "armhf" ] || apt-get install -y gcc-aarch64-linux-gnu && \
+		[ "$(DEB_ARCH)" != "armhf" ] || apt-get install -y gcc-arm-linux-gnueabihf && \
 		rm -rf /host-tools/gcc/riscv64-*/ && \
 		cd / && tcver=11.3.rel1 /builder/replace-all-arm-toolchains.sh && \
 		mv /ramdisk $(BUILDDIR)/ ; \
@@ -479,7 +481,7 @@ $(BUILDDIR)/bsp-prepare-clone-stamp:
 
 $(BUILDDIR)/bsp-prepare-checkout-stamp: $(BUILDDIR)/bsp-prepare-clone-stamp
 	@echo "$(COLOUR_GREEN)Checking out BSP for $(BOARD)$(END_COLOUR)"
-	@cd $(BUILDDIR)/bsp && git checkout 35562d8
+	@cd $(BUILDDIR)/bsp && git checkout 52960e7
 	@cd $(BUILDDIR)/bsp && git submodule set-url axerabin $(GIT_USER_URL)/axerabin
 	@cd $(BUILDDIR)/bsp && git submodule set-url linux $(GIT_USER_URL)/linux
 	@cd $(BUILDDIR)/bsp && git submodule set-url u-boot $(GIT_USER_URL)/u-boot
@@ -526,7 +528,21 @@ $(BUILDDIR)/bsp-package-stamp: $(BUILDDIR)/bsp-compile-stamp
 	@cp -r /builder/deb/linux-image-sg200x/* $(BSP_PACKAGE_DIR)/
 	@mkdir -pv $(BSP_PACKAGE_DIR)/etc/
 	@cp -p -r $(BUILDDIR)/bsp/axerabin/$(CHIP)/rootfs/etc/* $(BSP_PACKAGE_DIR)/etc/
-	@mv $(BSP_PACKAGE_DIR)/etc/rc.local $(BSP_PACKAGE_DIR)/etc/rc.local.$(CHIP_VENDOR)
+	@if [ -e $(BSP_PACKAGE_DIR)/etc/systemd/system/ax-local.service ]; then \
+		mv $(BSP_PACKAGE_DIR)/etc/rc.local $(BSP_PACKAGE_DIR)/etc/init.d/S15axlocal && \
+		sed -i /axsyslogd/d $(BSP_PACKAGE_DIR)/etc/init.d/S15axlocal && \
+		sed -i /axklogd/d $(BSP_PACKAGE_DIR)/etc/init.d/S15axlocal && \
+		sed -i /checkboot/d $(BSP_PACKAGE_DIR)/etc/init.d/S15axlocal && \
+		sed -i /checkota/d $(BSP_PACKAGE_DIR)/etc/init.d/S15axlocal && \
+		sed -i s/'systemctl enable --now sysdev'/'true # systemctl enable --now sysdev'/g $(BSP_PACKAGE_DIR)/etc/init.d/S15axlocal && \
+		chmod ugo+rx $(BSP_PACKAGE_DIR)/etc/init.d/S15axlocal && \
+		chmod ugo+rx $(BSP_PACKAGE_DIR)/etc/init.d/S99check* && \
+		echo '#!/bin/bash' > $(BSP_PACKAGE_DIR)/etc/rc.local.$(CHIP_VENDOR) && \
+		chmod ugo+rx $(BSP_PACKAGE_DIR)/etc/rc.local.$(CHIP_VENDOR) ; \
+	else \
+		mv $(BSP_PACKAGE_DIR)/etc/rc.local $(BSP_PACKAGE_DIR)/etc/rc.local.$(CHIP_VENDOR) ; \
+	fi
+	@chmod ugo-x $(BSP_PACKAGE_DIR)/etc/systemd/system/*.service
 	@mkdir -pv $(BSP_PACKAGE_DIR)/opt/scripts/
 	@cp -p -r $(BUILDDIR)/bsp/axerabin/$(CHIP)/rootfs/opt/scripts/* $(BSP_PACKAGE_DIR)/opt/scripts/
 	@mkdir -pv $(BSP_PACKAGE_DIR)/soc/scripts/
@@ -547,9 +563,11 @@ $(BUILDDIR)/bsp-package-stamp: $(BUILDDIR)/bsp-compile-stamp
 	@cd $(BUILDDIR)/package/ && dpkg-deb --build $(CHIP_VENDOR)-bsp-$(BOARD)-$(VARIANT) $(CHIP_VENDOR)-bsp-$(BOARD)-$(VARIANT)_$(OSDRVVERSION)$(BSPRELEASE)_$(DEB_ARCH).deb
 	@cp $(BUILDDIR)/package/$(CHIP_VENDOR)-bsp-$(BOARD)-$(VARIANT)_$(OSDRVVERSION)$(BSPRELEASE)_$(DEB_ARCH).deb /output/
 	@mkdir -p /rootfs/etc/
-	@cp -p $(BUILDDIR)/bsp/axerabin/$(CHIP)/rootfs/etc/rc.local /rootfs/etc/
+	@[ -e $(BSP_PACKAGE_DIR)/etc/systemd/system/ax-local.service ] || cp -p $(BUILDDIR)/bsp/axerabin/$(CHIP)/rootfs/etc/rc.local /rootfs/etc/
 	@mkdir -p /rootfs/tmp/install/
 	@cp /output/$(CHIP_VENDOR)-bsp-*.deb /rootfs/tmp/install/
+	@[ ! -e $(BSP_PACKAGE_DIR)/etc/systemd/system/ax-local.service ] || echo "ax-local ax-syslogd ax-klogd ax-checkota ax-checkboot" >> /rootfs/tmp/install/systemd-enable
+	@[ ! -e $(BSP_PACKAGE_DIR)/etc/systemd/system/ax-local.service -o "X$(findstring kvm,$(VARIANT))" = "X" ] || echo " sysdev" >> /rootfs/tmp/install/systemd-enable
 	@echo " wifi" >> /rootfs/tmp/install/systemd-enable
 	$(call firmware_package_action,,)
 	@cp /output/$(CHIP_VENDOR)-firmware-$(BOARD_EXT)_*.deb /rootfs/tmp/install/
@@ -667,10 +685,24 @@ $(BUILDDIR)/image-configure-stamp: $(BUILDDIR)/image-prepare-stamp $(BUILDDIR)/l
 	@$(eval KERNEL_DEB_ARCH=$(shell grep -m1 '^Architecture: ' $(KERNEL_OUTPUT_DIR)/debian/control | cut -d ' ' -f 2))
 	@mkdir -p /rootfs/tmp/install/
 	@cp -p /etc/resolv.conf /rootfs/tmp/install/
-	@cp -v /usr/bin/qemu-$(QEMU_ARCH)-static /rootfs/tmp/install/
 	@cp -v /configs/chip/$(CHIP_FAMILY)/config_rootfs.sh /rootfs/tmp/install/
-	@[ $(DEB_ARCH) = $(KERNEL_DEB_ARCH) ] || chroot /rootfs/ /tmp/install/qemu-$(QEMU_ARCH)-static /usr/bin/dpkg --add-architecture $(KERNEL_DEB_ARCH)
-	@chroot /rootfs/ /tmp/install/qemu-$(QEMU_ARCH)-static /bin/sh /tmp/install/config_rootfs.sh
+	@if [ -e /usr/bin/qemu-$(QEMU_ARCH)-static ]; then \
+		cp -v /usr/bin/qemu-$(QEMU_ARCH)-static /rootfs/tmp/install/ && \
+		[ $(DEB_ARCH) = $(KERNEL_DEB_ARCH) ] || chroot /rootfs/ /tmp/install/qemu-$(QEMU_ARCH)-static /usr/bin/dpkg --add-architecture $(KERNEL_DEB_ARCH) && \
+		chroot /rootfs/ /tmp/install/qemu-$(QEMU_ARCH)-static /bin/sh /tmp/install/config_rootfs.sh ; \
+	else \
+		[ $(DEB_ARCH) = $(KERNEL_DEB_ARCH) ] || chroot /rootfs/ /usr/bin/dpkg --add-architecture $(KERNEL_DEB_ARCH) && \
+		chroot /rootfs/ /bin/sh /tmp/install/config_rootfs.sh ; \
+	fi
+	@# https://bugs.launchpad.net/ubuntu/+source/rust-coreutils/+bug/2193690
+	if chroot /rootfs/ dpkg -s coreutils-from-uutils 2>/dev/null | grep -q -E '^Version:' ; then \
+		chroot /rootfs/ apt-get install -y dpkg-dev g++ gcc libc6-dev make && \
+		if chroot /rootfs/ dpkg -s libcrypt-dev 2>/dev/null | grep -q -E '^Version:' ; then \
+			apt-get install -y libcrypt-dev ; \
+		fi && \
+		chroot /rootfs apt-get install coreutils-from-gnu coreutils-from-uutils- --allow-remove-essential -y && \
+		sed -i s/' build-essential'/' dpkg-dev g++ gcc libc6-dev make'/g /builder/addons/pikvm/pikvm-build.sh ; \
+	fi
 	@rm -f /rootfs/tmp/install/resolv.conf
 	@umount /rootfs/proc || true
 	@umount /rootfs/sys || true
@@ -682,6 +714,7 @@ $(BUILDDIR)/image-addons-stamp: $(BUILDDIR)/image-configure-stamp $(BUILDDIR)/os
 	@echo "$(COLOUR_GREEN)Packaging board-support-$(CHIP_FAMILY) for $(BOARD)$(END_COLOUR)"
 	@$(eval KERNEL_DEB_ARCH=$(shell grep -m1 '^Architecture: ' $(KERNEL_OUTPUT_DIR)/debian/control | cut -d ' ' -f 2))
 	@$(eval BOARD_SUPPORT_PACKAGE_DIR=$(BUILDDIR)/package/board-support-$(BOARD)-$(VARIANT)-$(BSPVERSION))
+	@$(eval PYVERSION=$(shell chroot /rootfs python3 --version | cut -d ' ' -f 2 | cut -d '.' -f 1-2))
 	@mkdir -p $(BOARD_SUPPORT_PACKAGE_DIR)
 	@cp -r /builder/deb/board-support-sg200x/* $(BOARD_SUPPORT_PACKAGE_DIR)/
 	@mkdir -pv $(BOARD_SUPPORT_PACKAGE_DIR)/usr/share/doc/board-support-$(BOARD)-$(VARIANT)/
@@ -701,6 +734,7 @@ $(BUILDDIR)/image-addons-stamp: $(BUILDDIR)/image-configure-stamp $(BUILDDIR)/os
 	@if [ -f /rootfs/tmp/install/systemd-enable ]; then \
 		echo "systemctl enable `cat /rootfs/tmp/install/systemd-enable | tr -d '\n'`" >> $(BOARD_SUPPORT_PACKAGE_DIR)/DEBIAN/postinst ; \
 	fi
+	@sed -i 's|python3\.13|python$(PYVERSION)|g' $(BOARD_SUPPORT_PACKAGE_DIR)/DEBIAN/postinst
 	@chmod +x $(BOARD_SUPPORT_PACKAGE_DIR)/DEBIAN/postinst
 	@cd $(BUILDDIR)/package/ && dpkg-deb --build board-support-$(BOARD)-$(VARIANT)-$(BSPVERSION) board-support-$(BOARD)-$(VARIANT)_$(BSPVERSION)_$(DEB_ARCH).deb
 	@cp $(BUILDDIR)/package/board-support-$(BOARD)-$(VARIANT)_$(BSPVERSION)_$(DEB_ARCH).deb /output/
@@ -726,11 +760,16 @@ $(BUILDDIR)/image-customize-stamp: $(BUILDDIR)/image-addons-stamp $(BUILDDIR)/im
 	@echo $(VARIANT) > /rootfs/tmp/install/variant
 	@echo $(STORAGE_TYPE) > /rootfs/tmp/install/storage
 	@echo "deb $(DEB_URL) $(DEB_DISTRO) $(DEB_COMPONENTS_FULL)" > /rootfs/tmp/install/deb_sources
+	@[ "$(DEB_UPDATES_URL)" = "" ] || echo "deb $(DEB_URL) $(DEB_DISTRO)-updates $(DEB_COMPONENTS_FULL)" >> /rootfs/tmp/install/deb_sources
 	@echo "deb $(USER_SITE_URL)/deb stable $(CHIP_FAMILY) $(BOARD)-$(VARIANT)" > /rootfs/tmp/install/deb_user_sources
-	@cp -v /usr/bin/qemu-$(QEMU_ARCH)-static /rootfs/tmp/install/
 	@cp -v /configs/chip/$(CHIP_FAMILY)/setup_rootfs.sh /rootfs/tmp/install/
 	@cp -v $(BUILDDIR)/public-key.asc /rootfs/tmp/install/
-	@chroot /rootfs/ /tmp/install/qemu-$(QEMU_ARCH)-static /bin/sh /tmp/install/setup_rootfs.sh
+	@if [ -e /usr/bin/qemu-$(QEMU_ARCH)-static ]; then \
+		cp -v /usr/bin/qemu-$(QEMU_ARCH)-static /rootfs/tmp/install/ && \
+		chroot /rootfs/ /tmp/install/qemu-$(QEMU_ARCH)-static /bin/sh /tmp/install/setup_rootfs.sh ; \
+	else \
+		chroot /rootfs/ /bin/sh /tmp/install/setup_rootfs.sh ; \
+	fi
 	@rm -rf /rootfs/tmp/install/
 	@umount /rootfs/proc || true 
 	@umount /rootfs/sys || true 
@@ -779,6 +818,7 @@ $(BUILDDIR)/image-dev-uninstall-stamp: $(BUILDDIR)/image-dev-list-stamp
 	@chroot /rootfs apt-get install -y $(IMAGE_LIBS_DEPENDS)
 	@chroot /rootfs apt-get remove --purge -y $(IMAGE_DEV_DEPENDS)
 	@chroot /rootfs apt-get autoremove --purge -y
+	@chroot /rootfs apt-get install -y $(IMAGE_LIBS_DEPENDS)
 	@umount /rootfs/proc || true
 	@chroot /rootfs apt-get clean
 	@touch $@

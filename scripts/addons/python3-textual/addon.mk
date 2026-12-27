@@ -1,6 +1,6 @@
 ifneq ("$(findstring python3-textual,$(IMAGE_ADDITIONS))","")
 BSPFILTER += "python3-textual"
-PACKAGES += " python3-markdown-it python3-mdit-py-plugins python3-platformdirs python3-pygments python3-rich python3-typing-extensions python3-zipp"
+PACKAGES += " python3-markdown-it python3-mdit-py-plugins python3-platformdirs python3-pygments python3-rich python3-typing-extensions"
 PACKAGES += " python3-linkify-it python3-uc-micro"
 endif
 
@@ -22,7 +22,7 @@ $(BUILDDIR)/python3-textual-prepare-stamp: $(BUILDDIR)/python3-dev-install-stamp
 	@cd $(PYTHON3_TEXTUAL_DL_DIR) && sha256sum -c textual-$(PYTHON3_TEXTUAL_VERSION).sha256
 	@touch $@
 
-$(BUILDDIR)/python3-textual-stamp: $(BUILDDIR)/python3-textual-prepare-stamp $(BUILDDIR)/python3-pip-install-stamp
+$(BUILDDIR)/python3-textual-stamp: $(BUILDDIR)/python3-textual-prepare-stamp $(BUILDDIR)/python3-pip-install-stamp $(BUILDDIR)/python3-zipp-stamp
 	@mkdir -p /rootfs/tmp/install/
 	@cp -p $(PYTHON3_TEXTUAL_DL_DIR)/$(PYTHON3_TEXTUAL_WHL_FILE) /rootfs/tmp/install/
 	@chroot /rootfs pip install --break-system-packages /tmp/install/$(PYTHON3_TEXTUAL_WHL_FILE)

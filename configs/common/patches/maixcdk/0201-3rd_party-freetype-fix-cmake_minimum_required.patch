@@ -1,0 +1,35 @@
+From 30417a7be9336c2b50429f3eb22f6de00b6ca9b9 Mon Sep 17 00:00:00 2001
+From: scpcom <scpcom@gmx.de>
+Date: Wed, 23 Dec 2026 02:12:27 +0000
+Subject: [PATCH] 3rd_party: freetype: fix cmake_minimum_required
+
+---
+ components/3rd_party/freetype/CMakeLists.txt | 2 +-
+ components/3rd_party/freetype/prepare.sh     | 2 ++
+ 2 files changed, 3 insertions(+), 1 deletion(-)
+ create mode 100644 components/3rd_party/freetype/prepare.sh
+
+diff --git a/components/3rd_party/freetype/CMakeLists.txt b/components/3rd_party/freetype/CMakeLists.txt
+index 7115e7f..a7ac8c5 100644
+--- a/components/3rd_party/freetype/CMakeLists.txt
++++ b/components/3rd_party/freetype/CMakeLists.txt
+@@ -98,7 +98,7 @@ elseif(PLATFORM_LINUX)
+ else()
+     message(FATAL_ERROR "No freetype toolchain config for this board, please edit to add freetype support for this board")
+ endif()
+-set(freetype_compile_cmd COMMAND mkdir -p ${freetype_build_dir} && cd ${freetype_build_dir} && SDK_PATH=${SDK_PATH} TOOLCHAIN_PATH=${CONFIG_TOOLCHAIN_PATH} TOOLCHAIN_PREFIX=${CONFIG_TOOLCHAIN_PREFIX} cmake -DCMAKE_POSITION_INDEPENDENT_CODE=ON -DCMAKE_PREFIX_PATH="${CMAKE_BINARY_DIR}/brotli_install/lib/pkgconfig" -DCMAKE_TOOLCHAIN_FILE=${freetype_toolchain_file} -DCMAKE_BUILD_TYPE=${CMAKE_BUILD_TYPE} -DCMAKE_INSTALL_PREFIX=${freetype_install_dir} -DFT_DISABLE_ZLIB=ON -DFT_DISABLE_PNG=ON -DFT_DISABLE_HARFBUZZ=ON -DFT_DISABLE_BZIP2=ON -DFT_DISABLE_BROTLI=ON ${freetype_src_path} && make -j`nproc` install)
++set(freetype_compile_cmd COMMAND sh -e ${CMAKE_CURRENT_LIST_DIR}/prepare.sh ${freetype_src_path} && mkdir -p ${freetype_build_dir} && cd ${freetype_build_dir} && SDK_PATH=${SDK_PATH} TOOLCHAIN_PATH=${CONFIG_TOOLCHAIN_PATH} TOOLCHAIN_PREFIX=${CONFIG_TOOLCHAIN_PREFIX} cmake -DCMAKE_POSITION_INDEPENDENT_CODE=ON -DCMAKE_PREFIX_PATH="${CMAKE_BINARY_DIR}/brotli_install/lib/pkgconfig" -DCMAKE_TOOLCHAIN_FILE=${freetype_toolchain_file} -DCMAKE_BUILD_TYPE=${CMAKE_BUILD_TYPE} -DCMAKE_INSTALL_PREFIX=${freetype_install_dir} -DFT_DISABLE_ZLIB=ON -DFT_DISABLE_PNG=ON -DFT_DISABLE_HARFBUZZ=ON -DFT_DISABLE_BZIP2=ON -DFT_DISABLE_BROTLI=ON ${freetype_src_path} && make -j`nproc` install)
+ 
+ 
+ add_custom_command(OUTPUT ${freetype_h_path}
+diff --git a/components/3rd_party/freetype/prepare.sh b/components/3rd_party/freetype/prepare.sh
+new file mode 100644
+index 0000000..b74e883
+--- /dev/null
++++ b/components/3rd_party/freetype/prepare.sh
+@@ -0,0 +1,2 @@
++#!/bin/sh
++sed -i s/'cmake_minimum_required(VERSION 3.0'/'cmake_minimum_required(VERSION 3.6'/g $1/CMakeLists.txt
+-- 
+2.53.0
+

@@ -223,6 +223,7 @@ $(BUILDDIR)/nanokvm-pro-firmware-stamp: $(BUILDDIR)/aic8800-firmware-stamp $(BUI
 
 $(BUILDDIR)/nanokvm-pro-pikvm-stamp: $(BUILDDIR)/nanokvm-pro-prepare-stamp $(BUILDDIR)/pikvm-stamp
 	@$(eval USRELEASE=$(shell cd $(PIKVM_BUILD_DIR)/ustreamer && git log -1 --format="%at" | xargs -I{} date -d @{} +-%Y%m%d-${KERNELREV}))
+	@$(eval PYVERSION=$(shell chroot /rootfs python3 --version | cut -d ' ' -f 2 | cut -d '.' -f 1-2))
 	@cd $(BUILDDIR)/nanokvm-pro ; dpkg-deb -R nanokvm_pro_$(NANOKVM_PRO_VERSION)/pikvm_$(NANOKVM_PRO_VERSION)_$(DEB_ARCH).deb $(NANOKVM_PRO_PIKVM_PACKAGE_DIR)
 	@mkdir -p $(NANOKVM_PRO_PIKVM_PACKAGE_DIR)/usr/local/include/
 	@cd $(NANOKVM_PRO_PIKVM_PACKAGE_DIR) && [ ! -e usr/include/gpiod.h ] || mv usr/include/gpiod.h usr/local/include/
@@ -263,6 +264,10 @@ $(BUILDDIR)/nanokvm-pro-pikvm-stamp: $(BUILDDIR)/nanokvm-pro-prepare-stamp $(BUI
 	fi
 	@sed -i 's|set -euo pipefail|PATH=/usr/local/sbin:/usr/local/bin:$$PATH\nset -euo pipefail|g' $(NANOKVM_PRO_PIKVM_PACKAGE_DIR)/DEBIAN/preinst
 	@sed -i 's|set -euo pipefail|PATH=/usr/local/sbin:/usr/local/bin:$$PATH\nset -euo pipefail|g' $(NANOKVM_PRO_PIKVM_PACKAGE_DIR)/DEBIAN/postinst
+	@sed -i 's| == (3, 13)| == ($(shell echo $(PYVERSION) | sed s/'\.'/', '/g))|g' $(NANOKVM_PRO_PIKVM_PACKAGE_DIR)/DEBIAN/preinst
+	@sed -i 's|Python 3\.13|Python $(PYVERSION)|g' $(NANOKVM_PRO_PIKVM_PACKAGE_DIR)/DEBIAN/preinst
+	@sed -i 's|python3\.13|python$(PYVERSION)|g' $(NANOKVM_PRO_PIKVM_PACKAGE_DIR)/DEBIAN/preinst
+	@sed -i 's|python3\.13|python$(PYVERSION)|g' $(NANOKVM_PRO_PIKVM_PACKAGE_DIR)/DEBIAN/postinst
 	@sed -i 's/^Version: .*/Version: $(NANOKVM_PRO_VERSION)$(USRELEASE)/' $(NANOKVM_PRO_PIKVM_PACKAGE_DIR)/DEBIAN/control
 	@cd $(BUILDDIR)/nanokvm-pro ; rm -f nanokvm_pro_$(NANOKVM_PRO_VERSION)/pikvm_$(NANOKVM_PRO_VERSION)_$(DEB_ARCH).deb
 	@cd $(BUILDDIR)/package/ && dpkg-deb --build pikvm-$(NANOKVM_PRO_VERSION) pikvm_$(NANOKVM_PRO_VERSION)_$(DEB_ARCH).deb
