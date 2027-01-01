@@ -530,11 +530,8 @@ $(BUILDDIR)/bsp-package-stamp: $(BUILDDIR)/bsp-compile-stamp
 	@cp -p -r $(BUILDDIR)/bsp/axerabin/$(CHIP)/rootfs/etc/* $(BSP_PACKAGE_DIR)/etc/
 	@if [ -e $(BSP_PACKAGE_DIR)/etc/systemd/system/ax-local.service ]; then \
 		mv $(BSP_PACKAGE_DIR)/etc/rc.local $(BSP_PACKAGE_DIR)/etc/init.d/S15axlocal && \
-		sed -i /axsyslogd/d $(BSP_PACKAGE_DIR)/etc/init.d/S15axlocal && \
-		sed -i /axklogd/d $(BSP_PACKAGE_DIR)/etc/init.d/S15axlocal && \
-		sed -i /checkboot/d $(BSP_PACKAGE_DIR)/etc/init.d/S15axlocal && \
-		sed -i /checkota/d $(BSP_PACKAGE_DIR)/etc/init.d/S15axlocal && \
-		sed -i s/'systemctl enable --now sysdev'/'true # systemctl enable --now sysdev'/g $(BSP_PACKAGE_DIR)/etc/init.d/S15axlocal && \
+		sed -i 's|bash /etc/init.d/axsyslogd start|systemctl start ax-syslogd.service|g' $(BSP_PACKAGE_DIR)/etc/init.d/S15axlocal && \
+		sed -i 's|bash /etc/init.d/axklogd start|systemctl start ax-klogd.service|g' $(BSP_PACKAGE_DIR)/etc/init.d/S15axlocal && \
 		chmod ugo+rx $(BSP_PACKAGE_DIR)/etc/init.d/S15axlocal && \
 		chmod ugo+rx $(BSP_PACKAGE_DIR)/etc/init.d/S99check* && \
 		echo '#!/bin/bash' > $(BSP_PACKAGE_DIR)/etc/rc.local.$(CHIP_VENDOR) && \
@@ -566,8 +563,7 @@ $(BUILDDIR)/bsp-package-stamp: $(BUILDDIR)/bsp-compile-stamp
 	@[ -e $(BSP_PACKAGE_DIR)/etc/systemd/system/ax-local.service ] || cp -p $(BUILDDIR)/bsp/axerabin/$(CHIP)/rootfs/etc/rc.local /rootfs/etc/
 	@mkdir -p /rootfs/tmp/install/
 	@cp /output/$(CHIP_VENDOR)-bsp-*.deb /rootfs/tmp/install/
-	@[ ! -e $(BSP_PACKAGE_DIR)/etc/systemd/system/ax-local.service ] || echo "ax-local ax-syslogd ax-klogd ax-checkota ax-checkboot" >> /rootfs/tmp/install/systemd-enable
-	@[ ! -e $(BSP_PACKAGE_DIR)/etc/systemd/system/ax-local.service -o "X$(findstring kvm,$(VARIANT))" = "X" ] || echo " sysdev" >> /rootfs/tmp/install/systemd-enable
+	@[ ! -e $(BSP_PACKAGE_DIR)/etc/systemd/system/ax-local.service ] || echo " ax-local" >> /rootfs/tmp/install/systemd-enable
 	@echo " wifi" >> /rootfs/tmp/install/systemd-enable
 	$(call firmware_package_action,,)
 	@cp /output/$(CHIP_VENDOR)-firmware-$(BOARD_EXT)_*.deb /rootfs/tmp/install/
