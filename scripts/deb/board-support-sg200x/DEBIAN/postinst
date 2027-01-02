@@ -24,3 +24,9 @@ if [ -e /usr/lib/$pysubdir -a -e /usr/local/lib/$pysubdir/site-packages -a \
   echo "site.addsitedir('/usr/local/lib/$pysubdir/site-packages')" >> /usr/lib/$pysubdir/usercustomize.py
   chmod ugo+rx /usr/lib/$pysubdir/usercustomize.py
 fi
+if grep -q -E 'S99checkboot|S99checkota|sysdev.service' /etc/rc.local ; then
+  if [ -e /etc/systemd/system/cv-local.service ] ; then
+    [ -e /etc/rc.local.backup ] || mv /etc/rc.local /etc/rc.local.backup
+    cp -p /etc/rc.local.cvitek /etc/rc.local
+  fi
+fi
